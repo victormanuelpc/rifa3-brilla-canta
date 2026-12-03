@@ -1,0 +1,13 @@
+{
+ "name": "Rifa 3 · Brilla & Canta",
+ "short_name": "Rifa 3",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1a3a6b",
+ "theme_color": "#1a3a6b",
+ "icons": [
+  {"src": "img/icono-rifa-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "img/icono-rifa-512.png", "sizes": "512x512", "type": "image/png"}
+ ]
+}

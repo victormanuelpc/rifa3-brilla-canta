@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifa 3 · Brilla &amp; Canta</title>
+<meta name="theme-color" content="#1a3a6b">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icono-rifa-192.png">
+<link rel="apple-touch-icon" href="img/icono-rifa-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--pri:#1a3a6b;--pri2:#2a5298;--acc:#c0392b;--gold:#d4a017;--bg:#f0f4fa;--card:#fff;--text:#1a1a2e;--text2:#5a6a7a;--border:#dde3ee;--ok:#1e7e34;--ok-bg:#d4edda;--warn:#856404;--warn-bg:#fff3cd;--err:#721c24;--err-bg:#f8d7da;--gray:#e9ecef;--pur:#6c3483;--r:10px;--sh:0 2px 14px rgba(0,0,0,.09)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:var(--pri);color:#fff;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.hdr{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:10px;flex-wrap:wrap}
+.hdr h1{font-size:16px;font-weight:700;line-height:1.2}
+.hdr p{font-size:10px;opacity:.7}
+.hdr-stats{display:flex;gap:14px}
+.hs .v{font-size:17px;font-weight:700;color:var(--gold)}
+.hs .l{font-size:10px;opacity:.65;text-transform:uppercase;letter-spacing:.4px}
+.sw{display:flex;align-items:center;gap:5px}
+.sd{width:9px;height:9px;border-radius:50%;background:#aaa;flex-shrink:0;transition:background .3s}
+.sd.ok{background:#4caf50}.sd.err{background:#f44336}.sd.spin{background:#ffb300;animation:pu .9s infinite}.sd.pause{background:#9c27b0}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.25}}
+.slb{font-size:11px;opacity:.8;white-space:nowrap}
+.tabs{background:var(--pri2);display:flex;max-width:960px;margin:0 auto;overflow-x:auto}
+.tab{flex:1;min-width:80px;padding:9px 4px;border:none;background:transparent;color:rgba(255,255,255,.7);font-size:12px;cursor:pointer;transition:all .2s;font-weight:500;white-space:nowrap}
+.tab.on{background:var(--bg);color:var(--pri);font-weight:700;border-radius:var(--r) var(--r) 0 0}
+.tab:hover:not(.on){background:rgba(255,255,255,.15);color:#fff}
+main{max-width:960px;margin:0 auto;padding:18px 14px 60px}
+.sec{display:none}.sec.on{display:block}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.ct{font-size:14px;font-weight:700;color:var(--pri);margin-bottom:13px;text-transform:uppercase;letter-spacing:.5px}
+/* BUSCAR */
+.srch{display:flex;gap:9px;align-items:center;margin-bottom:6px}
+.ni{width:120px;padding:10px 12px;font-size:24px;font-weight:700;text-align:center;border:2.5px solid var(--border);border-radius:var(--r);color:var(--pri);letter-spacing:4px;outline:none}
+.ni:focus{border-color:var(--pri2)}
+.bs2{padding:11px 20px;background:var(--pri);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer}
+.bs2:hover{background:var(--pri2)}
+.bc{padding:11px 13px;background:var(--gray);color:var(--text2);border:none;border-radius:var(--r);font-size:13px;cursor:pointer}
+/* BOLETA */
+.bres{border-radius:var(--r);border:2px solid var(--border);overflow:hidden}
+.bhdr{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;flex-wrap:wrap;gap:8px}
+.bnums{display:flex;align-items:center;gap:9px}
+.nb{background:var(--acc);color:#fff;border-radius:6px;padding:5px 13px;font-size:20px;font-weight:700;letter-spacing:2px}
+.nb.hit{background:var(--pri);box-shadow:0 0 0 3px var(--gold)}
+.nsep{font-size:16px;color:var(--text2)}
+.ot{display:inline-flex;align-items:center;gap:4px;background:var(--pri);color:#fff;font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px}
+.ot.pedro{background:var(--pur)}
+.sbx{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px}
+.s-l{background:var(--ok-bg);color:var(--ok)}.s-v{background:var(--err-bg);color:var(--err)}.s-a{background:var(--warn-bg);color:var(--warn)}
+.bb{padding:14px 16px;border-top:1.5px solid var(--border)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.fr.one{grid-template-columns:1fr}.fr.tri{grid-template-columns:1fr 1fr 1fr}
+.fg label{display:block;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:14px;color:var(--text);background:var(--bg);outline:none;transition:border-color .2s;font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--pri2);background:#fff}
+.fg input[readonly]{background:var(--gray);color:var(--text2)}
+.fg textarea{resize:vertical;min-height:60px}
+.ps{background:#f8f4ff;border-radius:8px;padding:13px;margin-bottom:11px}
+.pg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:10px}
+.pg4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:9px}
+.pc{background:#fff;border-radius:7px;padding:10px;text-align:center;border:1px solid var(--border)}
+.pc .pl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.pc .pv{font-size:16px;font-weight:700;color:var(--pri);margin-top:3px}
+.pc .pv.red{color:var(--acc)}.pc .pv.grn{color:var(--ok)}.pc .pv.gold{color:#b8860b}.pc .pv.pur{color:var(--pur)}
+.vb{background:var(--ok-bg);border-radius:8px;padding:11px;margin-bottom:11px;font-size:13px;color:#27500A}
+.cb{background:#fff8e1;border:1.5px solid #ffe082;border-radius:8px;padding:11px;margin-bottom:11px;font-size:12px;color:#5d4037}
+.cb .cbt{font-weight:700;margin-bottom:6px;color:#bf360c;text-transform:uppercase;letter-spacing:.4px}
+.rr{display:flex;gap:12px;flex-wrap:wrap}
+.rr label{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 0}
+.brow{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.btn{padding:11px 22px;border:none;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.btn-p{background:var(--pri);color:#fff}.btn-p:hover{background:var(--pri2)}
+.btn-o{background:var(--ok);color:#fff;font-size:15px;padding:13px 26px}
+.btn-s{background:var(--gray);color:var(--text)}
+.btn-sm{padding:5px 11px;font-size:12px}
+/* RESUMEN */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:11px;margin-bottom:16px}
+.sc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:13px;text-align:center}
+.sc .sv{font-size:24px;font-weight:700;color:var(--pri)}
+.sc .sl2{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-top:3px}
+.sc.grn .sv{color:var(--ok)}.sc.red .sv{color:var(--acc)}.sc.gld .sv{color:#b8860b}.sc.pur .sv{color:var(--pur)}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+/* VENDEDORES */
+.vtable{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.vtable th{background:#f3e8f8;color:#4a235a;padding:8px 10px;text-align:left;font-size:11px;font-weight:700;border-bottom:2px solid #d7b8f0;text-transform:uppercase;letter-spacing:.4px}
+.vtable td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.vtable tfoot td{font-weight:700;background:#fdf6ff;border-top:2px solid #d7b8f0}
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.dash-grid.tri{grid-template-columns:1fr 1fr 1fr}
+.chart-wrap{position:relative;padding:14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh)}
+.chart-title{font-size:12px;font-weight:700;color:var(--pri);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.bar-lbl{width:90px;text-align:right;color:var(--text2);flex-shrink:0;font-size:11px}
+.bar-outer{flex:1;background:var(--gray);border-radius:4px;height:22px;overflow:hidden}
+.bar-inner{height:100%;border-radius:4px;transition:width .6s ease;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+.donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.donut-svg{flex-shrink:0}
+.donut-legend{display:flex;flex-direction:column;gap:6px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--bg);border-radius:8px;padding:12px;text-align:center}
+.kpi .kv{font-size:20px;font-weight:700}
+.kpi .kl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+.progress-wrap{margin-top:8px}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:4px}
+.prog-outer{background:var(--gray);border-radius:6px;height:14px;overflow:hidden}
+.prog-inner{height:100%;border-radius:6px;background:var(--pri);transition:width .6s ease}
+/* LISTADO */
+.twrap{overflow-x:auto}
+table.lt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+table.lt th{background:var(--pri);color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+table.lt td{padding:8px 10px;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.lt tr:hover td{background:#f0f4ff}
+.fi{display:flex;gap:9px;margin-bottom:11px;flex-wrap:wrap;align-items:center}
+.fi input,.fi select{padding:7px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:12px}
+.fi input{min-width:170px}
+/* TOAST & BANNERS */
+.toast{position:fixed;bottom:20px;right:20px;z-index:9999;background:var(--pri);color:#fff;padding:12px 22px;border-radius:var(--r);box-shadow:0 4px 20px rgba(0,0,0,.25);font-size:13px;font-weight:500;transform:translateY(80px);opacity:0;transition:all .3s;max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok2{background:var(--ok)}.toast.err2{background:var(--acc)}
+.edit-banner{background:#e3f2fd;border:1.5px solid #90caf9;border-radius:8px;padding:10px 14px;font-size:12px;color:#0d47a1;margin-bottom:12px;display:none}
+.edit-banner.show{display:block}
+.eb{background:#fff3cd;border:1.5px solid #ffe082;border-radius:var(--r);padding:14px;font-size:13px;color:#5d4037;margin-bottom:14px;display:none}
+.eb.show{display:block}
+.modo-vendedor #fd{display:none}
+.modo-vendedor .tab-admin{display:none!important}
+.sug-item{padding:10px 14px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.sug-item:hover,.sug-item.active{background:#f0f4ff}
+.sug-num{font-size:11px;color:var(--text2);font-family:monospace}
+.sug-highlight{color:var(--pri);font-weight:700}
+@media(max-width:600px){
+  .fr{grid-template-columns:1fr}.fr.tri{grid-template-columns:1fr 1fr}
+  .pg{grid-template-columns:1fr 1fr}.pg4{grid-template-columns:1fr 1fr}
+  .twin{grid-template-columns:1fr}.dash-grid{grid-template-columns:1fr}.dash-grid.tri{grid-template-columns:1fr}
+  .ni{width:100px;font-size:20px}
+  .fg input,.fg select,.fg textarea{font-size:16px;padding:10px 12px}
+  .btn-o{width:100%;text-align:center;padding:15px}
+  .brow{flex-direction:column}.btn-s{width:100%}
+}
+.quien-btn{border:2px solid var(--border);background:var(--bg);color:var(--text);font-weight:700}
+.quien-btn.btn-p{border-color:var(--pri);background:var(--pri);color:#fff}
+.btn-ok{background:var(--ok);color:#fff}
+.btn-ok:hover{filter:brightness(1.08)}
+.modal{display:none;position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:500;align-items:center;justify-content:center;padding:14px}
+.modal.show{display:flex}
+.modal-box{background:#fff;border-radius:14px;padding:16px;max-width:720px;width:100%;max-height:94vh;overflow:auto}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+
+<!-- PANTALLA DE INGRESO -->
+<div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,var(--pri),var(--pri2))">
+  <div style="background:#fff;border-radius:16px;padding:32px 28px;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.3);text-align:center">
+    <img src="img/icono-rifa-192.png" alt="" style="width:72px;height:72px;border-radius:16px;margin-bottom:8px">
+    <h1 style="font-size:20px;font-weight:700;color:var(--pri);margin-bottom:2px">Gran Rifa Brilla &amp; Canta</h1>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:22px">$3.000.000 en efectivo · 19 dic 2026 · Lotería de Boyacá</p>
+    <div id="login-form">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:8px;text-align:left">¿Quién eres?</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button type="button" class="btn quien-btn" data-q="Víctor" onclick="elegirQuien('Víctor')" style="flex:1;padding:12px">🎯 Víctor</button>
+        <button type="button" class="btn quien-btn" data-q="Pedro" onclick="elegirQuien('Pedro')" style="flex:1;padding:12px">🎯 Pedro</button>
+      </div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:8px;text-align:left">Código de administración:</p>
+      <input type="password" id="admin-pass" placeholder="Código" style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:10px"
+        onkeyup="if(event.key==='Enter')validarAdmin()"/>
+      <button class="btn btn-ok" style="width:100%;padding:12px" onclick="validarAdmin()">Entrar</button>
+      <p id="admin-error" style="color:var(--acc);font-size:12px;margin-top:8px;display:none"></p>
+    </div>
+    <p id="login-cargando" style="font-size:13px;color:var(--text2);display:none">Conectando…</p>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="app-main" style="display:none">
+<header>
+  <div class="hdr">
+    <div><h1>🎤 Gran Rifa Brilla &amp; Canta</h1><p id="hdr-subtitle">$3.000.000 · 19 dic 2026 · Lotería de Boyacá</p></div>
+    <div class="hdr-stats" id="hdr-stats-box">
+      <div class="hs"><div class="v" id="hs-v">—</div><div class="l">Colocadas</div></div>
+      <div class="hs"><div class="v" id="hs-r">—</div><div class="l">Recaudado</div></div>
+      <div class="hs"><div class="v" id="hs-l">—</div><div class="l">Libres</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="sw"><div class="sd spin" id="sd"></div><span class="slb" id="slb">Conectando…</span></div>
+      <button onclick="cerrarSesion()" style="background:rgba(255,255,255,.15);border:none;color:#fff;padding:5px 10px;border-radius:6px;font-size:11px;cursor:pointer"><span id="yo-nombre"></span> · Salir</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs-box">
+    <button class="tab on" onclick="showTab('buscar',this)">🔍 Buscar</button>
+    <button class="tab" onclick="showTab('resumen',this)">📊 Resumen</button>
+    <button class="tab" onclick="showTab('dashboard',this)">📈 Dashboard</button>
+    <button class="tab" onclick="showTab('listado',this)">📋 Listado</button>
+  </div>
+</header>
+<main>
+
+<!-- BUSCAR -->
+<div id="sec-buscar" class="sec on">
+  <div id="eb" class="eb">⚠️ <strong>Sin conexión.</strong> Revisa el internet; los datos se actualizan solos al volver.</div>
+  <div id="edit-banner" class="edit-banner">✏️ <strong>EDITANDO</strong> — Presiona <strong>GUARDAR</strong> cuando termines.</div>
+  <div class="card">
+    <div class="ct">Buscar número de boleta</div>
+    <div class="srch">
+      <input type="number" id="ni" class="ni" placeholder="068" min="0" max="999"
+        oninput="this.value=this.value.slice(0,3)" onkeyup="if(event.key==='Enter')buscar()"/>
+      <button class="btn bs2" onclick="buscar()">Buscar</button>
+      <button class="btn bc" onclick="limpiar()">✕</button>
+    </div>
+    <p style="font-size:11px;color:var(--text2)">Escribe cualquiera de los dos números (3 dígitos) y presiona Enter.</p>
+    <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)"/>
+    <div class="ct" style="margin-bottom:8px">Buscar por nombre del comprador</div>
+    <div style="position:relative">
+      <input type="text" id="busca-nombre" placeholder="Ej: Alejandra, Oscar, Teresa…"
+        style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r);font-size:14px;outline:none;font-family:inherit"
+        oninput="buscarPorNombre(this.value)" onkeydown="navSugerencias(event)" autocomplete="off"/>
+      <div id="sugerencias" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid var(--pri);border-top:none;border-radius:0 0 var(--r) var(--r);max-height:220px;overflow-y:auto;z-index:200;box-shadow:var(--sh)"></div>
+    </div>
+  </div>
+  <div id="ra"></div>
+</div>
+
+<!-- RESUMEN -->
+<div id="sec-resumen" class="sec">
+  <div class="sg">
+    <div class="sc"><div class="sv">500</div><div class="sl2">Total boletas</div></div>
+    <div class="sc grn"><div class="sv" id="st-v">—</div><div class="sl2">Pagadas</div></div>
+    <div class="sc" style="background:var(--warn-bg)"><div class="sv" style="color:var(--warn)" id="st-a">—</div><div class="sl2">Apartadas (deben)</div></div>
+    <div class="sc red"><div class="sv" id="st-l">—</div><div class="sl2">Disponibles</div></div>
+  </div>
+
+  <div class="card" style="border:2px solid var(--gold)">
+    <div class="ct">💵 ¿Quién tiene la plata?</div>
+    <p style="font-size:12px;color:var(--text2);margin-top:-6px;margin-bottom:10px">Suma de lo abonado según «Dinero recibido por».</p>
+    <div class="pg">
+      <div class="pc"><div class="pl">En poder de Víctor</div><div class="pv" id="pl-v">—</div></div>
+      <div class="pc"><div class="pl">En poder de Pedro</div><div class="pv pur" id="pl-p">—</div></div>
+      <div class="pc"><div class="pl">Sin indicar</div><div class="pv red" id="pl-x">—</div></div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:14px;align-items:center">
+    <span style="font-size:12px;font-weight:700;color:var(--text2)">VER POR:</span>
+    <button id="btn-vista-paquete" class="btn btn-p btn-sm" onclick="setVista('paquete')">📦 Talonario</button>
+    <button id="btn-vista-vendedor" class="btn btn-s btn-sm" onclick="setVista('vendedor')">🤝 Quién vendió</button>
+  </div>
+
+  <div id="vista-paquete">
+    <div class="twin">
+      <div class="card">
+        <div class="ct">📦 Talonario de Víctor</div>
+        <div style="font-size:13px;line-height:2.1">
+          <div>Colocadas: <strong id="rv-v">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ vendidas por Víctor: <strong id="rv-vv">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ vendidas por Pedro: <strong id="rv-vp">—</strong></div>
+          <div>Disponibles: <strong id="rv-l">—</strong></div>
+          <div>Recaudado: <strong id="rv-r" style="color:var(--ok)">—</strong></div>
+          <div>Por cobrar: <strong id="rv-p" style="color:var(--acc)">—</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct" style="color:var(--pur)">📦 Talonario de Pedro</div>
+        <div style="font-size:13px;line-height:2.1">
+          <div>Colocadas: <strong id="rp-v">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ vendidas por Pedro: <strong id="rp-vp">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ vendidas por Víctor: <strong id="rp-vv">—</strong></div>
+          <div>Disponibles: <strong id="rp-l">—</strong></div>
+          <div>Recaudado: <strong id="rp-r" style="color:var(--ok)">—</strong></div>
+          <div>Por cobrar: <strong id="rp-p" style="color:var(--acc)">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="vista-vendedor" style="display:none">
+    <div class="twin">
+      <div class="card">
+        <div class="ct">🤝 Ventas de Víctor</div>
+        <div style="font-size:13px;line-height:2.1">
+          <div>Colocadas: <strong id="vv-v">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ de su talonario: <strong id="vv-prop">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ del talonario de Pedro: <strong id="vv-otro">—</strong></div>
+          <div>Recaudado: <strong id="vv-r" style="color:var(--ok)">—</strong></div>
+          <div>Por cobrar: <strong id="vv-p" style="color:var(--acc)">—</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct" style="color:var(--pur)">🤝 Ventas de Pedro</div>
+        <div style="font-size:13px;line-height:2.1">
+          <div>Colocadas: <strong id="vp-v">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ de su talonario: <strong id="vp-prop">—</strong></div>
+          <div style="padding-left:12px;font-size:12px">↳ del talonario de Víctor: <strong id="vp-otro">—</strong></div>
+          <div>Recaudado: <strong id="vp-r" style="color:var(--ok)">—</strong></div>
+          <div>Por cobrar: <strong id="vp-p" style="color:var(--acc)">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">💰 Balance general</div>
+    <div class="pg">
+      <div class="pc"><div class="pl">Recaudado</div><div class="pv grn" id="res-r">—</div></div>
+      <div class="pc"><div class="pl">Por cobrar</div><div class="pv red" id="res-p">—</div></div>
+      <div class="pc"><div class="pl">Si se venden todas</div><div class="pv gold">$10.000.000</div></div>
+    </div>
+  </div>
+  <div style="text-align:right">
+    <button class="btn btn-s btn-sm" onclick="excel()">⬇ Descargar Excel</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="sec-dashboard" class="sec">
+  <div class="dash-grid">
+    <div class="chart-wrap">
+      <div class="chart-title">Estado de boletas</div>
+      <div class="donut-wrap">
+        <svg class="donut-svg" id="donut-svg" width="120" height="120" viewBox="0 0 120 120"></svg>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Progreso de ventas</div>
+      <div class="kpi-row" id="kpi-row"></div>
+      <div class="progress-wrap" style="margin-top:14px">
+        <div class="prog-lbl"><span>Boletas colocadas</span><span id="prog-pct">0%</span></div>
+        <div class="prog-outer"><div class="prog-inner" id="prog-bar" style="width:0%"></div></div>
+      </div>
+      <div class="progress-wrap" style="margin-top:10px">
+        <div class="prog-lbl"><span>Recaudo cobrado</span><span id="prog-pct2">0%</span></div>
+        <div class="prog-outer"><div class="prog-inner" id="prog-bar2" style="width:0%;background:var(--ok)"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="dash-grid tri">
+    <div class="chart-wrap"><div class="chart-title">Colocadas: Víctor vs Pedro</div><div class="bar-chart" id="bar-vp"></div></div>
+    <div class="chart-wrap"><div class="chart-title">Recaudo: Víctor vs Pedro</div><div class="bar-chart" id="bar-rec"></div></div>
+    <div class="chart-wrap"><div class="chart-title">¿Quién tiene la plata?</div><div class="bar-chart" id="bar-plata"></div></div>
+  </div>
+</div>
+
+<!-- LISTADO -->
+<div id="sec-listado" class="sec">
+  <div class="card" style="padding-bottom:8px">
+    <div class="fi">
+      <input type="text" id="fn" placeholder="🔍 Buscar por nombre…" oninput="filtrar()"/>
+      <select id="fe" onchange="filtrar()">
+        <option value="">TODOS LOS ESTADOS</option>
+        <option value="LIBRE">DISPONIBLES</option>
+        <option value="VENDIDA">PAGADAS</option>
+        <option value="APARTADA">APARTADAS (DEBEN)</option>
+      </select>
+      <select id="fd" onchange="filtrar()">
+        <option value="">AMBOS TALONARIOS</option>
+        <option value="VICTOR">TALONARIO VÍCTOR</option>
+        <option value="PEDRO">TALONARIO PEDRO</option>
+      </select>
+      <select id="fvp" onchange="filtrar()">
+        <option value="">VENDIDA POR: TODOS</option>
+        <option value="Víctor">VENDIDA POR: VÍCTOR</option>
+        <option value="Pedro">VENDIDA POR: PEDRO</option>
+      </select>
+    </div>
+    <div class="twrap">
+      <table class="lt">
+        <thead><tr>
+          <th style="width:46px">N° 1</th><th style="width:46px">N° 2</th><th style="width:72px">TALONARIO</th>
+          <th style="width:80px">ESTADO</th><th>COMPRADOR</th><th style="width:65px">VENDIÓ</th>
+          <th style="width:85px">ABONO</th><th style="width:65px">TIENE LA PLATA</th><th style="width:46px"></th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+<div class="toast" id="toast"></div>
+</div>
+
+<!-- VENTANA DE LA BOLETA -->
+<div id="modal-boleta" class="modal" onclick="if(event.target===this)cerrarBoleta()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <strong id="mb-titulo">Boleta</strong>
+      <button class="btn btn-s btn-sm" onclick="cerrarBoleta()">✕ Cerrar</button>
+    </div>
+    <canvas id="cv-boleta" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--border)"></canvas>
+    <p style="font-size:12px;color:var(--text2);margin:8px 0" id="mb-ayuda"></p>
+    <div class="brow" style="flex-wrap:wrap">
+      <button class="btn btn-ok" id="mb-compartir" onclick="compartirBoleta()">📲 Enviar por WhatsApp</button>
+      <button class="btn btn-p" onclick="descargarBoleta()">⬇ Descargar imagen</button>
+      <button class="btn btn-s" id="mb-chat" onclick="abrirChat()">💬 Abrir chat del comprador</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ===================== Gran Rifa Brilla & Canta · Rifa 3 =====================
+// Aplicativo sencillo: Víctor y Pedro registran sus ventas. Datos en Firebase (rifa3/b/{número 1}).
+const PRECIO = 20000;
+const FIREBASE = {
+  apiKey: 'AIzaSyDPqigu2CYx3DmdkjaVEAYSab1AQ6l6TYE',
+  authDomain: 'brilla-y-canta-final.firebaseapp.com',
+  databaseURL: 'https://brilla-y-canta-final-default-rtdb.firebaseio.com',
+  projectId: 'brilla-y-canta-final',
+  storageBucket: 'brilla-y-canta-final.firebasestorage.app',
+  messagingSenderId: '437418326790',
+  appId: '1:437418326790:web:3635e81c15a9635ef9bc87',
+};
+// Reparto 250 / 250: Víctor = números terminados en 1, 3, 6 u 8 + las 50 que le pasó Pedro.
+const DE_PEDRO_A_VICTOR = new Set([4,5,20,29,30,40,70,85,87,90,94,95,100,120,122,129,134,162,194,204,217,222,247,252,260,285,289,314,337,342,347,355,357,359,362,377,379,380,384,385,389,390,395,412,417,427,442,447,474,479]);
+const p3 = (n) => String(n).padStart(3, '0');
+const par = (n) => (n <= 475 ? 975 - n : 1475 - n);
+const MASTER = {}, NUMIDX = {};
+for (let n = 0; n < 500; n++) {
+  const n1 = p3(n), n2 = p3(par(n));
+  MASTER[n1] = { n, n1, n2, dueno: ([1, 3, 6, 8].includes(n % 10) || DE_PEDRO_A_VICTOR.has(n)) ? 'VICTOR' : 'PEDRO' };
+  NUMIDX[n1] = n1; NUMIDX[n2] = n1;
+}
+
+firebase.initializeApp(FIREBASE);
+const auth = firebase.auth(), db = firebase.database();
+const REF = db.ref('rifa3/b');
+let cache = {}, currentKey = null, editando = false, quien = '', escuchando = false, U = null;
+Object.keys(MASTER).forEach((k) => (cache[k] = eb2()));
+
+// ============ INGRESO ============
+function leerQuien() { try { return localStorage.getItem('rifa3Quien') || ''; } catch (e) { return ''; } }
+function elegirQuien(q) {
+  quien = q; try { localStorage.setItem('rifa3Quien', q); } catch (e) {}
+  document.querySelectorAll('.quien-btn').forEach((b) => b.classList.toggle('btn-p', b.dataset.q === q));
+}
+function mostrarLogin(msg) {
+  document.getElementById('login-cargando').style.display = 'none';
+  document.getElementById('login-form').style.display = 'block';
+  const e = document.getElementById('admin-error'); e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none';
+  if (leerQuien()) elegirQuien(leerQuien());
+}
+async function validarAdmin() {
+  if (!quien) { mostrarLogin('Elige primero quién eres (Víctor o Pedro).'); return; }
+  const codigo = document.getElementById('admin-pass').value.trim();
+  if (!codigo) { mostrarLogin('Escribe el código.'); return; }
+  try {
+    await db.ref('admins/' + U.uid).set({ codigo, t: firebase.database.ServerValue.TIMESTAMP });
+    entrar();
+  } catch (e) { mostrarLogin(String(e.code || e.message).includes('PERMISSION') ? 'Código incorrecto.' : 'Sin conexión. Intenta de nuevo.'); }
+}
+function entrar() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-main').style.display = 'block';
+  document.getElementById('yo-nombre').textContent = quien;
+  escuchar();
+}
+function cerrarSesion() { try { localStorage.removeItem('rifa3Quien'); } catch (e) {} location.reload(); }
+
+auth.onAuthStateChanged(async (u) => {
+  if (!u) { try { await auth.signInAnonymously(); } catch (e) { mostrarLogin('Sin conexión. Revisa el internet y recarga.'); } return; }
+  U = u; quien = leerQuien();
+  try { await REF.limitToFirst(1).once('value'); if (quien) entrar(); else mostrarLogin(); }
+  catch (e) { mostrarLogin(); }
+});
+
+// ============ DATOS EN VIVO ============
+function escuchar() {
+  if (escuchando) return; escuchando = true;
+  db.ref('.info/connected').on('value', (s) => {
+    const ok = s.val() === true;
+    setSt(ok ? 'ok' : 'err', ok ? 'En línea ' + hc() : 'Sin conexión');
+    document.getElementById('eb').classList.toggle('show', !ok);
+  });
+  REF.on('value', (s) => {
+    const v = s.val() || {};
+    Object.keys(MASTER).forEach((k) => { cache[k] = v[k] ? { ...eb2(), ...v[k] } : eb2(); });
+    updHdr();
+    if (currentKey && !editando) renderRes(document.getElementById('ni').value.padStart(3, '0'), currentKey);
+    const on = document.querySelector('.sec.on');
+    if (on && on.id === 'sec-resumen') renderResumen();
+    if (on && on.id === 'sec-dashboard') renderDashboard();
+    if (on && on.id === 'sec-listado') renderTabla();
+  }, (e) => { setSt('err', 'Sin permiso'); toast('Tu sesión no tiene permiso. Sal y entra de nuevo con el código.', 'err2'); });
+}
+
+function marcarEdicion() { editando = true; document.getElementById('edit-banner').classList.add('show'); }
+function finEdicion() { editando = false; document.getElementById('edit-banner').classList.remove('show'); }
+
+function showTab(id, btn) {
+  document.querySelectorAll('.sec').forEach((s) => s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach((b) => b.classList.remove('on'));
+  document.getElementById('sec-' + id).classList.add('on'); btn.classList.add('on');
+  if (id === 'listado') renderTabla();
+  if (id === 'resumen') renderResumen();
+  if (id === 'dashboard') renderDashboard();
+}
+
+// ============ BÚSQUEDA ============
+function normalizar(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[sz]/g, 's').replace(/[ck]/g, 'k').trim(); }
+let sugerenciasData = [], sugerenciaActiva = -1;
+function buscarPorNombre(q) {
+  const box = document.getElementById('sugerencias');
+  if (!q || q.length < 2) { box.style.display = 'none'; return; }
+  const qn = normalizar(q), res = [];
+  Object.keys(cache).forEach((k) => { const b = cache[k];
+    if (b.estado !== 'LIBRE' && b.nombre && normalizar(b.nombre).includes(qn)) res.push({ k, nombre: b.nombre, n1: MASTER[k].n1, n2: MASTER[k].n2, estado: b.estado }); });
+  if (!res.length) { box.innerHTML = `<div class="sug-item" style="color:var(--text2)">Sin resultados para "${esc(q)}"</div>`; box.style.display = 'block'; return; }
+  box.innerHTML = res.slice(0, 12).map((r, i) => `<div class="sug-item" data-idx="${i}" onclick="seleccionarSugerencia('${r.n1}')">
+      <span>${r.estado === 'VENDIDA' ? '🟢' : '🟡'} ${esc(r.nombre)}</span><span class="sug-num">${r.n1}·${r.n2}</span></div>`).join('');
+  box.style.display = 'block'; sugerenciasData = res; sugerenciaActiva = -1;
+}
+function navSugerencias(e) {
+  const items = document.querySelectorAll('.sug-item[data-idx]'); if (!items.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); sugerenciaActiva = Math.min(sugerenciaActiva + 1, items.length - 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); sugerenciaActiva = Math.max(sugerenciaActiva - 1, 0); }
+  else if (e.key === 'Enter' && sugerenciaActiva >= 0) { e.preventDefault(); seleccionarSugerencia(sugerenciasData[sugerenciaActiva].n1); return; }
+  else if (e.key === 'Escape') { document.getElementById('sugerencias').style.display = 'none'; return; }
+  items.forEach((el, i) => el.classList.toggle('active', i === sugerenciaActiva));
+}
+function seleccionarSugerencia(num) {
+  document.getElementById('sugerencias').style.display = 'none'; document.getElementById('busca-nombre').value = '';
+  document.getElementById('ni').value = num; buscar();
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('#busca-nombre') && !e.target.closest('#sugerencias')) { const b = document.getElementById('sugerencias'); if (b) b.style.display = 'none'; } });
+
+function buscar() {
+  const raw = document.getElementById('ni').value.trim();
+  if (!raw) { toast('Escribe un número', 'err2'); return; }
+  const num = raw.padStart(3, '0'), key = NUMIDX[num];
+  if (!key) { toast('El número ' + num + ' no existe', 'err2'); return; }
+  currentKey = key; finEdicion(); renderRes(num, key);
+}
+function limpiar() { document.getElementById('ni').value = ''; document.getElementById('ra').innerHTML = ''; currentKey = null; finEdicion(); }
+
+// ============ FICHA DE LA BOLETA ============
+function botonPersona(grupo, nombre, actual) {
+  const on = actual === nombre, color = nombre === 'Víctor' ? 'var(--pri)' : 'var(--pur)';
+  return `<button type="button" data-grupo="${grupo}" data-v="${nombre}" onclick="selPersona('${grupo}','${nombre}')"
+    style="flex:1;padding:9px 6px;border-radius:7px;border:2px solid ${on ? color : 'var(--border)'};font-size:13px;font-weight:600;cursor:pointer;background:${on ? color : 'var(--bg)'};color:${on ? '#fff' : 'var(--text)'}">🎯 ${nombre}</button>`;
+}
+function selPersona(grupo, nombre) {
+  marcarEdicion(); document.getElementById(grupo).value = nombre;
+  document.querySelectorAll(`[data-grupo="${grupo}"]`).forEach((b) => {
+    const on = b.dataset.v === nombre, color = b.dataset.v === 'Víctor' ? 'var(--pri)' : 'var(--pur)';
+    b.style.background = on ? color : 'var(--bg)'; b.style.color = on ? '#fff' : 'var(--text)'; b.style.borderColor = on ? color : 'var(--border)';
+  });
+}
+function renderRes(nb, key) {
+  const bm = MASTER[key], bs = cache[key] || eb2();
+  const h1 = nb === bm.n1 ? 'hit' : '', h2 = nb === bm.n2 ? 'hit' : '';
+  const ol = bm.dueno === 'VICTOR' ? '📦 TALONARIO VÍCTOR' : '📦 TALONARIO PEDRO';
+  const oc = bm.dueno === 'VICTOR' ? '' : 'pedro', bg = bm.dueno === 'VICTOR' ? '#e8eef8' : '#f3e8f8';
+  const sc2 = { LIBRE: 's-l', VENDIDA: 's-v', APARTADA: 's-a' }[bs.estado] || 's-l';
+  const sl2 = { LIBRE: '✅ DISPONIBLE', VENDIDA: '🟢 PAGADA', APARTADA: '🟡 APARTADA · DEBE' }[bs.estado];
+  const saldo = Math.max(0, PRECIO - bs.abono);
+  const vendidaPor = bs.vendidaPor || (bs.estado === 'LIBRE' ? quien : '');
+  const ri = bs.estado !== 'LIBRE' ? `<div class="vb">📋 Vendida por <strong>${esc(bs.vendidaPor || '—')}</strong>${bs.fechaVenta ? ' · ' + fmtFecha(bs.fechaVenta) : ''}${bs.uaPor ? ' · última edición: ' + esc(bs.uaPor) + ' ' + fmtFechaHora(bs.ua) : ''}</div>` : '';
+  document.getElementById('ra').innerHTML = `
+<div class="bres">
+  <div class="bhdr" style="background:${bg}">
+    <div class="bnums"><span class="nb ${h1}">${bm.n1}</span><span class="nsep">·</span><span class="nb ${h2}">${bm.n2}</span></div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><span class="ot ${oc}">${ol}</span><span class="sbx ${sc2}">${sl2}</span></div>
+  </div>
+  <div class="bb">
+    ${ri}
+    <div class="fr">
+      <div class="fg"><label>Nombre del comprador</label><input id="fn2" type="text" value="${esc(bs.nombre)}" placeholder="Nombre completo" oninput="marcarEdicion()"/></div>
+      <div class="fg"><label>N° celular</label><input id="ft" type="tel" value="${esc(bs.tel)}" placeholder="3001234567" oninput="marcarEdicion()"/></div>
+    </div>
+    <div class="fr one"><div class="fg"><label>Dirección (opcional)</label><input id="fd2" type="text" value="${esc(bs.dir)}" placeholder="Barrio / Ciudad" oninput="marcarEdicion()"/></div></div>
+    <div style="margin-bottom:11px">
+      <label style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Estado de la boleta</label>
+      <div class="rr">
+        <label><input type="radio" name="est" value="LIBRE" ${bs.estado === 'LIBRE' ? 'checked' : ''} onchange="marcarEdicion()"> Disponible</label>
+        <label><input type="radio" name="est" value="APARTADA" ${bs.estado === 'APARTADA' ? 'checked' : ''} onchange="marcarEdicion()"> Apartada (debe)</label>
+        <label><input type="radio" name="est" value="VENDIDA" ${bs.estado === 'VENDIDA' ? 'checked' : ''} onchange="marcarEdicion()"> Pagada</label>
+      </div>
+    </div>
+    <div class="ps">
+      <div style="font-size:11px;font-weight:700;color:#4a235a;margin-bottom:9px;text-transform:uppercase;letter-spacing:.5px">💳 Pago · valor de la boleta $${fmt(PRECIO)}</div>
+      <div class="fr" style="margin-bottom:9px;align-items:end">
+        <div class="fg"><label>Agregar abono ($)</label><input id="fa-nuevo" type="number" value="" min="0" placeholder="Ej: 10000"/></div>
+        <div class="fg" style="display:flex;gap:6px">
+          <button type="button" class="btn btn-ok" style="flex:1;padding:9px" onclick="agregarAbono()">➕ Abono</button>
+          <button type="button" class="btn btn-p" style="flex:1;padding:9px" onclick="pagoCompleto()">✔ Pagó todo</button>
+        </div>
+      </div>
+      <input id="fa" type="hidden" value="${bs.abono}"/>
+      <div class="pg">
+        <div class="pc"><div class="pl">Valor</div><div class="pv">$${fmt(PRECIO)}</div></div>
+        <div class="pc"><div class="pl">Abonado</div><div class="pv grn" id="rpa">$${fmt(bs.abono)}</div></div>
+        <div class="pc"><div class="pl">Debe</div><div class="pv red" id="rps">$${fmt(saldo)}</div></div>
+      </div>
+      <div class="fg" style="margin-top:10px"><label>💵 Dinero recibido por</label>
+        <div style="display:flex;gap:8px;margin-top:2px">${botonPersona('frec', 'Víctor', bs.recibidoPor)}${botonPersona('frec', 'Pedro', bs.recibidoPor)}</div>
+        <input type="hidden" id="frec" value="${esc(bs.recibidoPor)}"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Vendida por</label>
+        <div style="display:flex;gap:8px;margin-top:2px">${botonPersona('fr2', 'Víctor', vendidaPor)}${botonPersona('fr2', 'Pedro', vendidaPor)}</div>
+        <input type="hidden" id="fr2" value="${esc(vendidaPor)}"/></div>
+      <div class="fg"><label>Observaciones</label><textarea id="fobs" oninput="marcarEdicion()">${esc(bs.notas)}</textarea></div>
+    </div>
+    <div class="brow" style="flex-wrap:wrap">
+      <button class="btn btn-o" onclick="guardar('${key}')">💾 Guardar</button>
+      ${bs.estado !== 'LIBRE' ? `<button class="btn btn-ok" onclick="verBoleta('${key}')">🎟️ Boleta ${bs.estado === 'VENDIDA' ? '(PAGÓ)' : '(DEBE)'}</button>` : ''}
+      <button class="btn btn-s" onclick="limpiar()">← Volver</button>
+    </div>
+  </div>
+</div>`;
+}
+function pintarPago() {
+  const a = parseInt(document.getElementById('fa').value) || 0;
+  document.getElementById('rpa').textContent = '$' + fmt(a);
+  document.getElementById('rps').textContent = '$' + fmt(Math.max(0, PRECIO - a));
+}
+function agregarAbono() {
+  const nuevo = parseInt(document.getElementById('fa-nuevo').value) || 0;
+  if (nuevo <= 0) { toast('Escribe un valor mayor a 0', 'err2'); return; }
+  const total = (parseInt(document.getElementById('fa').value) || 0) + nuevo;
+  if (total > PRECIO) { toast('El abono supera el valor de la boleta ($' + fmt(PRECIO) + ')', 'err2'); return; }
+  document.getElementById('fa').value = total; document.getElementById('fa-nuevo').value = '';
+  if (total >= PRECIO) document.querySelector("input[name='est'][value='VENDIDA']").checked = true;
+  else document.querySelector("input[name='est'][value='APARTADA']").checked = true;
+  marcarEdicion(); pintarPago(); toast('Abono de $' + fmt(nuevo) + ' agregado. Recuerda GUARDAR.', 'ok2');
+}
+function pagoCompleto() {
+  document.getElementById('fa').value = PRECIO;
+  document.querySelector("input[name='est'][value='VENDIDA']").checked = true;
+  if (!document.getElementById('frec').value && quien) selPersona('frec', quien);
+  marcarEdicion(); pintarPago(); toast('Marcada como pagada. Recuerda GUARDAR.', 'ok2');
+}
+async function guardar(key) {
+  let estado = document.querySelector("input[name='est']:checked")?.value || 'LIBRE';
+  const ref = REF.child(key), previo = cache[key] || eb2();
+  if (estado === 'LIBRE') {
+    if (previo.estado !== 'LIBRE' && !confirm('¿Liberar la boleta ' + key + '? Se borran el comprador y los abonos.')) return;
+    try { await ref.remove(); finEdicion(); toast('✅ Boleta liberada', 'ok2'); } catch (e) { toast('❌ No se pudo guardar: ' + (e.message || e), 'err2'); }
+    return;
+  }
+  const nombre = document.getElementById('fn2').value.trim();
+  let abono = Math.max(0, parseInt(document.getElementById('fa').value) || 0);
+  if (nombre.length < 3) { toast('Escribe el nombre del comprador', 'err2'); return; }
+  if (estado === 'VENDIDA' && abono < PRECIO) {
+    if (confirm('La marcaste como pagada pero el abono es $' + fmt(abono) + '. ¿Pagó los $' + fmt(PRECIO) + ' completos?')) abono = PRECIO;
+    else estado = 'APARTADA';
+  }
+  if (abono >= PRECIO) estado = 'VENDIDA';
+  const recibidoPor = document.getElementById('frec').value;
+  if (abono > 0 && !recibidoPor) { toast('Indica quién recibió el dinero (Víctor o Pedro)', 'err2'); return; }
+  const vendidaPor = document.getElementById('fr2').value || quien;
+  const datos = {
+    estado, nombre, tel: document.getElementById('ft').value.trim(), dir: document.getElementById('fd2').value.trim(),
+    abono, vendidaPor, recibidoPor: abono > 0 ? recibidoPor : '', notas: document.getElementById('fobs').value.trim(),
+    fechaVenta: previo.estado !== 'LIBRE' && previo.fechaVenta ? previo.fechaVenta : Date.now(),
+    k: previo.k || aleatorio(8), ua: firebase.database.ServerValue.TIMESTAMP, uaPor: quien,
+  };
+  if (estado === 'VENDIDA') datos.fechaPago = previo.fechaPago || Date.now();
+  setSt('spin', 'Guardando…');
+  try { await ref.set(datos); finEdicion(); setSt('ok', 'Guardado ' + hc()); toast('✅ Guardado', 'ok2'); renderRes(key, key); }
+  catch (e) { setSt('err', 'Error al guardar'); toast('❌ No se pudo guardar: ' + (e.message || e), 'err2'); }
+}
+
+// ============ BOLETA DIGITAL (DEBE / PAGÓ) ============
+let base = null, boletaKey = null;
+function cargarBase() { if (!base) base = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = 'img/boleta_base.jpg'; }); return base; }
+function recortar(c, txt, ancho) { let t = String(txt || ''); while (t.length > 3 && c.measureText(t).width > ancho) t = t.slice(0, -1); return t === String(txt || '') ? t : t.trim() + '…'; }
+const codigoDe = (n1, k) => `BC-${n1}-${String(k || '').slice(-4).toUpperCase()}`;
+async function dibujarBoleta(canvas, d) {
+  const img = await cargarBase();
+  canvas.width = 1280; canvas.height = 540;
+  const c = canvas.getContext('2d'); c.drawImage(img, 0, 0, 1280, 540);
+  const rojo = '#d61622', azul = '#103496';
+  c.textBaseline = 'top';
+  c.fillStyle = '#fff'; c.fillRect(720, 300, 110, 50); c.fillRect(1090, 300, 110, 50);
+  c.fillStyle = rojo; c.font = 'bold 40px Arial, Helvetica, sans-serif'; c.fillText(d.n1, 722, 304); c.fillText(d.n2, 1092, 304);
+  c.fillStyle = '#fff'; c.beginPath(); if (c.roundRect) c.roundRect(32, 24, 250, 492, 14); else c.rect(32, 24, 250, 492); c.fill();
+  c.save(); c.translate(36, 30 + 480); c.rotate(-Math.PI / 2);
+  c.fillStyle = rojo; c.font = 'bold 34px Arial, Helvetica, sans-serif'; c.fillText('Nº ' + d.n1, 10, 15); c.fillText('Nº ' + d.n2, 270, 15);
+  c.fillStyle = azul; c.font = '24px Arial, Helvetica, sans-serif';
+  c.fillText(recortar(c, 'Nombre: ' + d.nombre, 460), 10, 95); c.fillText(recortar(c, 'Celular: ' + (d.tel || '—'), 460), 10, 140);
+  c.fillStyle = '#5a5a5a'; c.font = 'bold 20px Arial, Helvetica, sans-serif'; c.fillText('Código: ' + codigoDe(d.n1, d.k), 10, 190);
+  c.restore();
+  const color = d.pagada ? 'rgba(20,150,70,.75)' : 'rgba(214,22,34,.72)';
+  c.save(); c.translate(1095, 215); c.rotate(-10 * Math.PI / 180);
+  c.strokeStyle = color; c.lineWidth = 8; c.beginPath(); if (c.roundRect) c.roundRect(-150, -58, 300, 116, 18); else c.rect(-150, -58, 300, 116); c.stroke();
+  c.fillStyle = color; c.font = 'bold 66px Arial, Helvetica, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d.pagada ? 'PAGÓ' : 'DEBE', 0, 4);
+  c.restore();
+  if (!d.pagada) {
+    c.save(); c.font = 'bold 19px Arial, Helvetica, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const msg = 'PENDIENTE DE PAGO: no entra en sorteo hasta que se confirme', w = c.measureText(msg).width + 28;
+    c.fillStyle = '#d61622'; c.beginPath(); if (c.roundRect) c.roundRect(780 - w / 2, 2, w, 30, 15); else c.rect(780 - w / 2, 2, w, 30); c.fill();
+    c.fillStyle = '#fff'; c.fillText(msg, 780, 18); c.restore();
+  }
+}
+function datosBoleta(key) { const bm = MASTER[key], bs = cache[key]; return { n1: bm.n1, n2: bm.n2, nombre: bs.nombre, tel: bs.tel, k: bs.k, pagada: bs.estado === 'VENDIDA' }; }
+function mensajeBoleta(key) {
+  const d = datosBoleta(key), nom = (d.nombre || '').split(' ')[0];
+  return d.pagada
+    ? `¡Hola ${nom}! Aquí está tu boleta ${d.n1} y ${d.n2} de la Gran Rifa Brilla & Canta, con el sello PAGÓ. Juega el 19 de diciembre con la Lotería de Boyacá por $3.000.000 en efectivo. ¡Gracias por apoyar a nuestros niños y jóvenes cantantes!`
+    : `Hola ${nom}, aquí está tu boleta ${d.n1} y ${d.n2} de la Gran Rifa Brilla & Canta, apartada a tu nombre (valor $${fmt(PRECIO)}, debe $${fmt(Math.max(0, PRECIO - (cache[key].abono || 0)))}). Cuando completes el pago te envío la boleta con el sello PAGÓ. Recuerda: boleta sin cancelar no entra en sorteo.`;
+}
+async function verBoleta(key) {
+  if (editando) { toast('Primero GUARDA los cambios', 'err2'); return; }
+  boletaKey = key; const d = datosBoleta(key);
+  document.getElementById('mb-titulo').textContent = `Boleta ${d.n1} · ${d.n2} — ${d.pagada ? 'PAGÓ' : 'DEBE'}`;
+  document.getElementById('modal-boleta').classList.add('show');
+  try { await dibujarBoleta(document.getElementById('cv-boleta'), d); } catch (e) { toast('No se pudo cargar la imagen de la boleta', 'err2'); }
+  const puede = !!(navigator.canShare && window.File && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' })] }));
+  document.getElementById('mb-ayuda').textContent = puede
+    ? 'Toca «Enviar por WhatsApp», elige WhatsApp y luego el contacto del comprador.'
+    : 'En el computador: toca «Descargar imagen» y luego «Abrir chat del comprador» para adjuntarla en WhatsApp.';
+  document.getElementById('mb-compartir').style.display = puede ? '' : 'none';
+  document.getElementById('mb-chat').disabled = !telWa(cache[key].tel);
+}
+function cerrarBoleta() { document.getElementById('modal-boleta').classList.remove('show'); }
+function nombreArchivo() { const d = datosBoleta(boletaKey); return `Boleta_${d.n1}_${d.n2}_${d.pagada ? 'PAGO' : 'DEBE'}.png`; }
+function descargarBoleta() {
+  const a = document.createElement('a'); a.download = nombreArchivo(); a.href = document.getElementById('cv-boleta').toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function compartirBoleta() {
+  document.getElementById('cv-boleta').toBlob(async (blob) => {
+    const f = new File([blob], nombreArchivo(), { type: 'image/png' });
+    try { await navigator.share({ files: [f], text: mensajeBoleta(boletaKey) }); }
+    catch (e) { if (e && e.name !== 'AbortError') { descargarBoleta(); toast('No se pudo compartir; se descargó la imagen.', 'err2'); } }
+  }, 'image/png');
+}
+function telWa(t) { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? '57' + d : d.length >= 11 ? d : ''; }
+function abrirChat() { const t = telWa(cache[boletaKey].tel); if (!t) { toast('Esta boleta no tiene celular', 'err2'); return; } window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(mensajeBoleta(boletaKey)), '_blank'); }
+
+// ============ CÁLCULOS ============
+function calcResumen(arr) {
+  const activas = arr.filter((b) => b.estado !== 'LIBRE');
+  const recaudado = arr.reduce((s, b) => s + (b.abono || 0), 0);
+  return { activas: activas.length, libre: arr.length - activas.length, recaudado, pendiente: Math.max(0, activas.length * PRECIO - recaudado) };
+}
+const isV = (b) => (b.vendidaPor || '') === 'Víctor', isP = (b) => (b.vendidaPor || '') === 'Pedro';
+const delTalonario = (d) => Object.keys(MASTER).filter((k) => MASTER[k].dueno === d).map((k) => cache[k]);
+function plata() {
+  const all = Object.values(cache); let v = 0, p = 0, x = 0;
+  all.forEach((b) => { const a = b.abono || 0; if (!a) return; if (b.recibidoPor === 'Víctor') v += a; else if (b.recibidoPor === 'Pedro') p += a; else x += a; });
+  return { v, p, x };
+}
+let vistaActual = 'paquete';
+function setVista(v) {
+  vistaActual = v;
+  document.getElementById('vista-paquete').style.display = v === 'paquete' ? 'block' : 'none';
+  document.getElementById('vista-vendedor').style.display = v === 'vendedor' ? 'block' : 'none';
+  document.getElementById('btn-vista-paquete').className = 'btn btn-sm ' + (v === 'paquete' ? 'btn-p' : 'btn-s');
+  document.getElementById('btn-vista-vendedor').className = 'btn btn-sm ' + (v === 'vendedor' ? 'btn-p' : 'btn-s');
+}
+const T = (id, v) => (document.getElementById(id).textContent = v);
+function renderResumen() {
+  const all = Object.values(cache);
+  T('st-v', all.filter((b) => b.estado === 'VENDIDA').length); T('st-l', all.filter((b) => b.estado === 'LIBRE').length); T('st-a', all.filter((b) => b.estado === 'APARTADA').length);
+  const pl = plata(); T('pl-v', '$' + fmt(pl.v)); T('pl-p', '$' + fmt(pl.p)); T('pl-x', '$' + fmt(pl.x));
+  const vPaq = delTalonario('VICTOR'), pPaq = delTalonario('PEDRO');
+  const cv = calcResumen(vPaq), cp = calcResumen(pPaq);
+  T('rv-v', cv.activas); T('rv-vv', vPaq.filter((b) => b.estado !== 'LIBRE' && isV(b)).length); T('rv-vp', vPaq.filter((b) => b.estado !== 'LIBRE' && isP(b)).length);
+  T('rv-l', cv.libre); T('rv-r', '$' + fmt(cv.recaudado)); T('rv-p', '$' + fmt(cv.pendiente));
+  T('rp-v', cp.activas); T('rp-vp', pPaq.filter((b) => b.estado !== 'LIBRE' && isP(b)).length); T('rp-vv', pPaq.filter((b) => b.estado !== 'LIBRE' && isV(b)).length);
+  T('rp-l', cp.libre); T('rp-r', '$' + fmt(cp.recaudado)); T('rp-p', '$' + fmt(cp.pendiente));
+  const ks = Object.keys(cache).filter((k) => cache[k].estado !== 'LIBRE');
+  const vk = ks.filter((k) => isV(cache[k])), pk = ks.filter((k) => isP(cache[k]));
+  const cvv = calcResumen(vk.map((k) => cache[k])), cpv = calcResumen(pk.map((k) => cache[k]));
+  T('vv-v', cvv.activas); T('vv-prop', vk.filter((k) => MASTER[k].dueno === 'VICTOR').length); T('vv-otro', vk.filter((k) => MASTER[k].dueno === 'PEDRO').length);
+  T('vv-r', '$' + fmt(cvv.recaudado)); T('vv-p', '$' + fmt(cvv.pendiente));
+  T('vp-v', cpv.activas); T('vp-prop', pk.filter((k) => MASTER[k].dueno === 'PEDRO').length); T('vp-otro', pk.filter((k) => MASTER[k].dueno === 'VICTOR').length);
+  T('vp-r', '$' + fmt(cpv.recaudado)); T('vp-p', '$' + fmt(cpv.pendiente));
+  const tot = calcResumen(all); T('res-r', '$' + fmt(tot.recaudado)); T('res-p', '$' + fmt(tot.pendiente));
+}
+function renderDashboard() {
+  const all = Object.values(cache), total = 500;
+  const vend = all.filter((b) => b.estado === 'VENDIDA').length, apart = all.filter((b) => b.estado === 'APARTADA').length, libre = total - vend - apart;
+  const segs = [{ label: 'Pagadas', val: vend, color: '#1e7e34' }, { label: 'Apartadas', val: apart, color: '#d4a017' }, { label: 'Disponibles', val: libre, color: '#dde3ee' }];
+  let off = 0, paths = '', legends = ''; const r = 45, circ = 2 * Math.PI * r;
+  segs.forEach((sg) => { const pct = sg.val / total;
+    paths += `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${sg.color}" stroke-width="18" stroke-dasharray="${pct * circ} ${circ}" transform="rotate(${off * 360 - 90} 60 60)"/>`;
+    legends += `<div class="legend-item"><div class="legend-dot" style="background:${sg.color}"></div><span>${sg.label}: <strong>${sg.val}</strong></span></div>`; off += pct; });
+  document.getElementById('donut-svg').innerHTML = paths + `<text x="60" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="#1a3a6b">${vend + apart}</text><text x="60" y="70" text-anchor="middle" font-size="10" fill="#5a6a7a">colocadas</text>`;
+  document.getElementById('donut-legend').innerHTML = legends;
+  const pctVend = Math.round((vend + apart) / total * 100), rec = all.reduce((s, b) => s + (b.abono || 0), 0), esp = (vend + apart) * PRECIO;
+  const pctRec = esp ? Math.round(rec / esp * 100) : 0;
+  document.getElementById('kpi-row').innerHTML = `<div class="kpi"><div class="kv" style="color:var(--ok)">${pctVend}%</div><div class="kl">Colocadas</div></div><div class="kpi"><div class="kv" style="color:#b8860b">${pctRec}%</div><div class="kl">Cobrado</div></div>`;
+  document.getElementById('prog-bar').style.width = pctVend + '%'; T('prog-pct', pctVend + '%');
+  document.getElementById('prog-bar2').style.width = pctRec + '%'; T('prog-pct2', pctRec + '%');
+  const vD = delTalonario('VICTOR'), pD = delTalonario('PEDRO'), vV = all.filter(isV), pV = all.filter(isP);
+  const c = (a) => a.filter((b) => b.estado !== 'LIBRE').length, s = (a) => a.reduce((t, b) => t + (b.abono || 0), 0);
+  const m1 = Math.max(c(vD), c(pD), c(vV), c(pV), 1);
+  document.getElementById('bar-vp').innerHTML = barRow('Víctor (talonario)', c(vD), m1, '#1a3a6b') + barRow('Pedro (talonario)', c(pD), m1, '#6c3483') + barRow('Víctor (vendió)', c(vV), m1, '#2196F3') + barRow('Pedro (vendió)', c(pV), m1, '#9c27b0');
+  const m2 = Math.max(s(vD), s(pD), s(vV), s(pV), 1);
+  document.getElementById('bar-rec').innerHTML = barRow('Víctor (talonario)', '$' + fmtK(s(vD)), m2, '#1a3a6b', s(vD)) + barRow('Pedro (talonario)', '$' + fmtK(s(pD)), m2, '#6c3483', s(pD)) + barRow('Víctor (vendió)', '$' + fmtK(s(vV)), m2, '#2196F3', s(vV)) + barRow('Pedro (vendió)', '$' + fmtK(s(pV)), m2, '#9c27b0', s(pV));
+  const pl = plata(), m3 = Math.max(pl.v, pl.p, pl.x, 1);
+  document.getElementById('bar-plata').innerHTML = barRow('Víctor', '$' + fmtK(pl.v), m3, '#1e7e34', pl.v) + barRow('Pedro', '$' + fmtK(pl.p), m3, '#6c3483', pl.p) + barRow('Sin indicar', '$' + fmtK(pl.x), m3, '#c0392b', pl.x);
+}
+function barRow(lbl, val, max, color, numVal) {
+  const n = typeof numVal !== 'undefined' ? numVal : val, pct = Math.max(3, Math.round(n / max * 100));
+  return `<div class="bar-row"><span class="bar-lbl">${esc(String(lbl))}</span><div class="bar-outer"><div class="bar-inner" style="width:${pct}%;background:${color}">${val}</div></div></div>`;
+}
+
+// ============ LISTADO ============
+function renderTabla() {
+  const fn = normalizar(document.getElementById('fn').value), fe = document.getElementById('fe').value, fd = document.getElementById('fd').value, fvp = document.getElementById('fvp').value;
+  const rows = [];
+  Object.keys(MASTER).forEach((k) => { const bm = MASTER[k], bs = cache[k];
+    if (fe && bs.estado !== fe) return; if (fd && bm.dueno !== fd) return; if (fvp && bs.vendidaPor !== fvp) return;
+    if (fn && !normalizar(bs.nombre).includes(fn)) return; rows.push([k, bm, bs]); });
+  rows.sort((a, b) => { const o = { VENDIDA: 0, APARTADA: 1, LIBRE: 2 }; return (o[a[2].estado] - o[b[2].estado]) || a[1].n1.localeCompare(b[1].n1); });
+  const sH = { LIBRE: '✅ DISPONIBLE', VENDIDA: '🟢 PAGADA', APARTADA: '🟡 DEBE' };
+  document.getElementById('tb').innerHTML = rows.slice(0, 500).map(([k, bm, bs]) => `<tr><td><strong>${bm.n1}</strong></td><td><strong>${bm.n2}</strong></td>
+    <td>${bm.dueno === 'VICTOR' ? '<span style="color:var(--pri);font-weight:600">VÍCTOR</span>' : '<span style="color:var(--pur);font-weight:600">PEDRO</span>'}</td>
+    <td>${sH[bs.estado]}</td><td>${esc(bs.nombre) || '—'}</td><td>${esc(bs.vendidaPor) || '—'}</td>
+    <td>${bs.abono > 0 ? '$' + fmt(bs.abono) : (bs.estado === 'LIBRE' ? '—' : '$0')}</td><td>${esc(bs.recibidoPor) || '—'}</td>
+    <td><button class="btn btn-p btn-sm" onclick="irA('${bm.n1}')">Ver</button></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text2)">Sin resultados</td></tr>';
+}
+function filtrar() { renderTabla(); }
+function irA(num) {
+  document.getElementById('ni').value = num;
+  document.querySelectorAll('.sec').forEach((s) => s.classList.remove('on')); document.querySelectorAll('.tab').forEach((b) => b.classList.remove('on'));
+  document.getElementById('sec-buscar').classList.add('on'); document.querySelector('.tab').classList.add('on'); buscar(); window.scrollTo(0, 0);
+}
+function excel() {
+  if (!window.XLSX) { toast('No cargó el generador de Excel; revisa el internet', 'err2'); return; }
+  const filas = Object.keys(MASTER).map((k) => { const bm = MASTER[k], bs = cache[k];
+    return { 'Número 1': bm.n1, 'Número 2': bm.n2, Talonario: bm.dueno === 'VICTOR' ? 'Víctor' : 'Pedro',
+      Estado: { LIBRE: 'Disponible', VENDIDA: 'Pagada', APARTADA: 'Apartada (debe)' }[bs.estado], Comprador: bs.nombre, Celular: bs.tel, Dirección: bs.dir,
+      'Vendida por': bs.vendidaPor, Abonado: bs.abono || 0, Debe: bs.estado === 'LIBRE' ? 0 : Math.max(0, PRECIO - (bs.abono || 0)),
+      'Dinero recibido por': bs.recibidoPor, 'Fecha venta': fmtFecha(bs.fechaVenta), Observaciones: bs.notas }; });
+  const ws = XLSX.utils.json_to_sheet(filas); ws['!cols'] = [9, 9, 10, 16, 28, 13, 20, 11, 10, 9, 12, 12, 30].map((w) => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Boletas');
+  XLSX.writeFile(wb, 'Rifa3_boletas_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+}
+
+// ============ ENCABEZADO Y UTILIDADES ============
+function updHdr() {
+  const all = Object.values(cache);
+  T('hs-v', all.filter((b) => b.estado !== 'LIBRE').length); T('hs-l', all.filter((b) => b.estado === 'LIBRE').length);
+  T('hs-r', '$' + fmtK(all.reduce((s, b) => s + (b.abono || 0), 0)));
+}
+function eb2() { return { estado: 'LIBRE', nombre: '', tel: '', dir: '', abono: 0, vendidaPor: '', recibidoPor: '', fechaVenta: 0, notas: '', k: '', ua: 0, uaPor: '' }; }
+function aleatorio(n) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(n); crypto.getRandomValues(b); return Array.from(b, (x) => a[x % a.length]).join(''); }
+function fmt(n) { return Math.round(n || 0).toLocaleString('es-CO'); }
+function fmtK(n) { return n >= 1000000 ? (n / 1000000).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'K' : fmt(n); }
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function hc() { return new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }); }
+function fmtFecha(t) { if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+function fmtFechaHora(t) { if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function toast(msg, type) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show ' + (type || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
+function setSt(st, lb) { document.getElementById('sd').className = 'sd ' + st; document.getElementById('slb').textContent = lb; }
+
+</script>
+</body>
+</html>
