@@ -151,6 +151,7 @@ table.lt tr:hover td{background:#f0f4ff}
 .modal.show{display:flex}
 .modal-box{background:#fff;border-radius:14px;padding:16px;max-width:720px;width:100%;max-height:94vh;overflow:auto}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+#conflictos a{color:#856404;font-weight:700}
 </style>
 </head>
 <body>
@@ -203,6 +204,7 @@ table.lt tr:hover td{background:#f0f4ff}
 
 <!-- BUSCAR -->
 <div id="sec-buscar" class="sec on">
+  <div id="conflictos" class="eb" style="display:none;background:#fff3cd;color:#856404;border-color:#f0d58a"></div>
   <div id="eb" class="eb">⚠️ <strong>Sin conexión.</strong> Revisa el internet; los datos se actualizan solos al volver.</div>
   <div id="edit-banner" class="edit-banner">✏️ <strong>EDITANDO</strong> — Presiona <strong>GUARDAR</strong> cuando termines.</div>
   <div class="card">
@@ -213,7 +215,7 @@ table.lt tr:hover td{background:#f0f4ff}
       <button class="btn bs2" onclick="buscar()">Buscar</button>
       <button class="btn bc" onclick="limpiar()">✕</button>
     </div>
-    <p style="font-size:11px;color:var(--text2)">Escribe cualquiera de los dos números (3 dígitos) y presiona Enter.</p>
+    <p style="font-size:11px;color:var(--text2)">Escribe cualquiera de los dos números (3 dígitos) y presiona Enter. Las ventas de la plataforma de Víctor aparecen con 🌐.</p>
     <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)"/>
     <div class="ct" style="margin-bottom:8px">Buscar por nombre del comprador</div>
     <div style="position:relative">
@@ -434,6 +436,60 @@ firebase.initializeApp(FIREBASE);
 const auth = firebase.auth(), db = firebase.database();
 const REF = db.ref('rifa3/b');
 let cache = {}, currentKey = null, editando = false, quien = '', escuchando = false, U = null;
+// Plataforma de Víctor (rifa/…): estado público, reservas (admin) y espejo público de la Rifa 3
+let EST_P = null, RES_P = null, R3_RAW = null, PUB = null, CONFLICTOS = [], tSync = null;
+// ===== Sincronización Plataforma (rifa/…) ↔ Rifa 3 (rifa3/…) =====
+// La Rifa 3 es el registro oficial. Las ventas de la plataforma se copian allá con origen 'plataforma'.
+// rifa3pub/{n} = 'debe' | 'pago' es el espejo público (sin nombres) de las ventas propias de la Rifa 3,
+// para que la página pública las muestre ocupadas y no se puedan apartar.
+function sincroPlan(EST, RES, R3, PUB, PRECIO_B) {
+  EST = EST || {}; RES = RES || {}; R3 = R3 || {}; PUB = PUB || {};
+  const up = {}, conflictos = [];
+  const nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  const dig7 = (t) => String(t || '').replace(/\D/g, '').slice(-7);
+  const mismo = (a, b) => (nrm(a.nombre) && nrm(a.nombre) === nrm(b.nombre)) || (dig7(a.tel) && dig7(a.tel) === dig7(b.tel));
+  const CAMPOS = ['estado', 'nombre', 'tel', 'dir', 'abono', 'vendidaPor', 'recibidoPor', 'notas', 'fechaVenta', 'fechaPago', 'k', 'origen'];
+  const distinto = (a, b) => CAMPOS.some((c) => String(a[c] ?? '') !== String(b[c] ?? ''));
+  const final = Object.assign({}, R3);
+  // 1. Ventas de la plataforma → Rifa 3
+  for (const [id, est] of Object.entries(EST)) {
+    const porK = RES[id] || {}; const k = Object.keys(porK)[0]; const d = k ? porK[k] : null;
+    if (!d || !est) continue;
+    const pago = est.e === 'pago';
+    const des = {
+      estado: pago ? 'VENDIDA' : 'APARTADA', nombre: d.nombre || '', tel: d.celular || '', dir: d.direccion || '',
+      abono: pago ? PRECIO_B : 0, vendidaPor: est.v === 'pedro' ? 'Pedro' : 'Víctor', recibidoPor: pago ? (d.recibe || (est.v === 'pedro' ? 'Pedro' : 'Víctor')) : '', notas: d.notas || '',
+      fechaVenta: d.t || est.t || 0, fechaPago: pago ? (d.tp || 0) : 0, k, origen: 'plataforma',
+    };
+    const cur = R3[id];
+    if (cur && cur.origen !== 'plataforma' && !mismo(cur, des)) { conflictos.push(id); continue; }
+    if (!cur || distinto(cur, des)) { const v = Object.assign({}, des, { ua: { '.sv': 'timestamp' }, uaPor: 'sincronización' }); up['rifa3/b/' + id] = v; final[id] = v; }
+  }
+  // 2. Anuladas en la plataforma → se liberan en la Rifa 3
+  for (const [id, cur] of Object.entries(R3)) if (cur && cur.origen === 'plataforma' && !EST[id]) { up['rifa3/b/' + id] = null; delete final[id]; }
+  // 3. Espejo público de las ventas propias de la Rifa 3
+  const pub = {};
+  for (const [id, cur] of Object.entries(final)) if (cur && cur.origen !== 'plataforma' && cur.estado && cur.estado !== 'LIBRE') pub[id] = cur.estado === 'VENDIDA' ? 'pago' : 'debe';
+  for (const [id, v] of Object.entries(pub)) if (PUB[id] !== v) up['rifa3pub/' + id] = v;
+  for (const id of Object.keys(PUB)) if (!pub[id]) up['rifa3pub/' + id] = null;
+  return { up, conflictos };
+}
+
+function programarSync() {
+  clearTimeout(tSync);
+  tSync = setTimeout(async () => {
+    if (EST_P === null || RES_P === null || R3_RAW === null || PUB === null) return;
+    const { up, conflictos } = sincroPlan(EST_P, RES_P, R3_RAW, PUB, PRECIO);
+    CONFLICTOS = conflictos; pintarConflictos();
+    if (Object.keys(up).length) { try { await db.ref().update(up); } catch (e) { console.warn('sincronización', e); } }
+  }, 1200);
+}
+function pintarConflictos() {
+  const c = document.getElementById('conflictos'); if (!c) return;
+  c.innerHTML = CONFLICTOS.length ? `⚠️ <b>Posible doble venta</b>: ${CONFLICTOS.map((n) => `<a href="#" onclick="irA('${n}');return false">${n}</a>`).join(', ')}. Está registrada aquí y en la plataforma de Víctor con comprador distinto. Pónganse de acuerdo y liberen una de las dos.` : '';
+  c.style.display = CONFLICTOS.length ? 'block' : 'none';
+}
+
 Object.keys(MASTER).forEach((k) => (cache[k] = eb2()));
 
 // ============ INGRESO ============
@@ -480,8 +536,11 @@ function escuchar() {
     setSt(ok ? 'ok' : 'err', ok ? 'En línea ' + hc() : 'Sin conexión');
     document.getElementById('eb').classList.toggle('show', !ok);
   });
+  db.ref('rifa/estado').on('value', (s) => { EST_P = s.val() || {}; programarSync(); if (currentKey && !editando) renderRes(document.getElementById('ni').value.padStart(3, '0'), currentKey); });
+  db.ref('rifa/reservas').on('value', (s) => { RES_P = s.val() || {}; programarSync(); }, () => { RES_P = null; });
+  db.ref('rifa3pub').on('value', (s) => { PUB = s.val() || {}; programarSync(); });
   REF.on('value', (s) => {
-    const v = s.val() || {};
+    const v = s.val() || {}; R3_RAW = v; programarSync();
     Object.keys(MASTER).forEach((k) => { cache[k] = v[k] ? { ...eb2(), ...v[k] } : eb2(); });
     updHdr();
     if (currentKey && !editando) renderRes(document.getElementById('ni').value.padStart(3, '0'), currentKey);
@@ -563,7 +622,9 @@ function renderRes(nb, key) {
   const sl2 = { LIBRE: '✅ DISPONIBLE', VENDIDA: '🟢 PAGADA', APARTADA: '🟡 APARTADA · DEBE' }[bs.estado];
   const saldo = Math.max(0, PRECIO - bs.abono);
   const vendidaPor = bs.vendidaPor || (bs.estado === 'LIBRE' ? quien : '');
-  const ri = bs.estado !== 'LIBRE' ? `<div class="vb">📋 Vendida por <strong>${esc(bs.vendidaPor || '—')}</strong>${bs.fechaVenta ? ' · ' + fmtFecha(bs.fechaVenta) : ''}${bs.uaPor ? ' · última edición: ' + esc(bs.uaPor) + ' ' + fmtFechaHora(bs.ua) : ''}</div>` : '';
+  const enPlataforma = bs.origen === 'plataforma' || (bs.estado === 'LIBRE' && EST_P && EST_P[key]);
+  const avisoP = enPlataforma ? `<div class="vb" style="background:#e8f0ff;color:#1a3a6b">🌐 <strong>Venta de la plataforma de Víctor</strong>${bs.estado === 'LIBRE' ? ' (sincronizando…)' : ''}. Los cambios y la confirmación del pago se hacen en el panel de Víctor; aquí queda registrada.</div>` : '';
+  const ri = avisoP + (bs.estado !== 'LIBRE' ? `<div class="vb">📋 Vendida por <strong>${esc(bs.vendidaPor || '—')}</strong>${bs.fechaVenta ? ' · ' + fmtFecha(bs.fechaVenta) : ''}${bs.uaPor ? ' · última edición: ' + esc(bs.uaPor) + ' ' + fmtFechaHora(bs.ua) : ''}</div>` : '');
   document.getElementById('ra').innerHTML = `
 <div class="bres">
   <div class="bhdr" style="background:${bg}">
@@ -611,7 +672,7 @@ function renderRes(nb, key) {
       <div class="fg"><label>Observaciones</label><textarea id="fobs" oninput="marcarEdicion()">${esc(bs.notas)}</textarea></div>
     </div>
     <div class="brow" style="flex-wrap:wrap">
-      <button class="btn btn-o" onclick="guardar('${key}')">💾 Guardar</button>
+      ${enPlataforma ? '' : `<button class="btn btn-o" onclick="guardar('${key}')">💾 Guardar</button>`}
       ${bs.estado !== 'LIBRE' ? `<button class="btn btn-ok" onclick="verBoleta('${key}')">🎟️ Boleta ${bs.estado === 'VENDIDA' ? '(PAGÓ)' : '(DEBE)'}</button>` : ''}
       <button class="btn btn-s" onclick="limpiar()">← Volver</button>
     </div>
@@ -642,9 +703,10 @@ function pagoCompleto() {
 async function guardar(key) {
   let estado = document.querySelector("input[name='est']:checked")?.value || 'LIBRE';
   const ref = REF.child(key), previo = cache[key] || eb2();
+  if (previo.origen === 'plataforma' || (EST_P && EST_P[key])) { toast('Esta boleta es de la plataforma de Víctor: se gestiona en su panel', 'err2'); return; }
   if (estado === 'LIBRE') {
     if (previo.estado !== 'LIBRE' && !confirm('¿Liberar la boleta ' + key + '? Se borran el comprador y los abonos.')) return;
-    try { await ref.remove(); finEdicion(); toast('✅ Boleta liberada', 'ok2'); } catch (e) { toast('❌ No se pudo guardar: ' + (e.message || e), 'err2'); }
+    try { await db.ref().update({ ['rifa3/b/' + key]: null, ['rifa3pub/' + key]: null }); finEdicion(); toast('✅ Boleta liberada', 'ok2'); } catch (e) { toast('❌ No se pudo guardar: ' + (e.message || e), 'err2'); }
     return;
   }
   const nombre = document.getElementById('fn2').value.trim();
@@ -666,7 +728,7 @@ async function guardar(key) {
   };
   if (estado === 'VENDIDA') datos.fechaPago = previo.fechaPago || Date.now();
   setSt('spin', 'Guardando…');
-  try { await ref.set(datos); finEdicion(); setSt('ok', 'Guardado ' + hc()); toast('✅ Guardado', 'ok2'); renderRes(key, key); }
+  try { await db.ref().update({ ['rifa3/b/' + key]: datos, ['rifa3pub/' + key]: estado === 'VENDIDA' ? 'pago' : 'debe' }); finEdicion(); setSt('ok', 'Guardado ' + hc()); toast('✅ Guardado', 'ok2'); renderRes(key, key); }
   catch (e) { setSt('err', 'Error al guardar'); toast('❌ No se pudo guardar: ' + (e.message || e), 'err2'); }
 }
 
@@ -819,7 +881,7 @@ function renderTabla() {
   const sH = { LIBRE: '✅ DISPONIBLE', VENDIDA: '🟢 PAGADA', APARTADA: '🟡 DEBE' };
   document.getElementById('tb').innerHTML = rows.slice(0, 500).map(([k, bm, bs]) => `<tr><td><strong>${bm.n1}</strong></td><td><strong>${bm.n2}</strong></td>
     <td>${bm.dueno === 'VICTOR' ? '<span style="color:var(--pri);font-weight:600">VÍCTOR</span>' : '<span style="color:var(--pur);font-weight:600">PEDRO</span>'}</td>
-    <td>${sH[bs.estado]}</td><td>${esc(bs.nombre) || '—'}</td><td>${esc(bs.vendidaPor) || '—'}</td>
+    <td>${sH[bs.estado]}</td><td>${bs.origen === 'plataforma' ? '🌐 ' : ''}${esc(bs.nombre) || '—'}</td><td>${esc(bs.vendidaPor) || '—'}</td>
     <td>${bs.abono > 0 ? '$' + fmt(bs.abono) : (bs.estado === 'LIBRE' ? '—' : '$0')}</td><td>${esc(bs.recibidoPor) || '—'}</td>
     <td><button class="btn btn-p btn-sm" onclick="irA('${bm.n1}')">Ver</button></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text2)">Sin resultados</td></tr>';
 }
@@ -835,7 +897,7 @@ function excel() {
     return { 'Número 1': bm.n1, 'Número 2': bm.n2, Talonario: bm.dueno === 'VICTOR' ? 'Víctor' : 'Pedro',
       Estado: { LIBRE: 'Disponible', VENDIDA: 'Pagada', APARTADA: 'Apartada (debe)' }[bs.estado], Comprador: bs.nombre, Celular: bs.tel, Dirección: bs.dir,
       'Vendida por': bs.vendidaPor, Abonado: bs.abono || 0, Debe: bs.estado === 'LIBRE' ? 0 : Math.max(0, PRECIO - (bs.abono || 0)),
-      'Dinero recibido por': bs.recibidoPor, 'Fecha venta': fmtFecha(bs.fechaVenta), Observaciones: bs.notas }; });
+      'Dinero recibido por': bs.recibidoPor, 'Fecha venta': fmtFecha(bs.fechaVenta), Origen: bs.origen === 'plataforma' ? 'Plataforma de Víctor' : (bs.estado === 'LIBRE' ? '' : 'Rifa 3'), Observaciones: bs.notas }; });
   const ws = XLSX.utils.json_to_sheet(filas); ws['!cols'] = [9, 9, 10, 16, 28, 13, 20, 11, 10, 9, 12, 12, 30].map((w) => ({ wch: w }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Boletas');
   XLSX.writeFile(wb, 'Rifa3_boletas_' + new Date().toISOString().slice(0, 10) + '.xlsx');
@@ -847,7 +909,7 @@ function updHdr() {
   T('hs-v', all.filter((b) => b.estado !== 'LIBRE').length); T('hs-l', all.filter((b) => b.estado === 'LIBRE').length);
   T('hs-r', '$' + fmtK(all.reduce((s, b) => s + (b.abono || 0), 0)));
 }
-function eb2() { return { estado: 'LIBRE', nombre: '', tel: '', dir: '', abono: 0, vendidaPor: '', recibidoPor: '', fechaVenta: 0, notas: '', k: '', ua: 0, uaPor: '' }; }
+function eb2() { return { origen: '', estado: 'LIBRE', nombre: '', tel: '', dir: '', abono: 0, vendidaPor: '', recibidoPor: '', fechaVenta: 0, notas: '', k: '', ua: 0, uaPor: '' }; }
 function aleatorio(n) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(n); crypto.getRandomValues(b); return Array.from(b, (x) => a[x % a.length]).join(''); }
 function fmt(n) { return Math.round(n || 0).toLocaleString('es-CO'); }
 function fmtK(n) { return n >= 1000000 ? (n / 1000000).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'K' : fmt(n); }
