@@ -624,7 +624,7 @@ function renderRes(nb, key) {
   const saldo = Math.max(0, PRECIO - bs.abono);
   const vendidaPor = bs.vendidaPor || (bs.estado === 'LIBRE' ? quien : '');
   const enPlataforma = bs.origen === 'plataforma' || (bs.estado === 'LIBRE' && EST_P && EST_P[key]);
-  const ri = (bs.estado !== 'LIBRE' ? `<div class="vb">📋 Vendida por <strong>${esc(bs.vendidaPor || '—')}</strong>${bs.fechaVenta ? ' · ' + fmtFecha(bs.fechaVenta) : ''}${bs.uaPor ? ' · última edición: ' + esc(bs.uaPor) + ' ' + fmtFechaHora(bs.ua) : ''}</div>` : '');
+  const ri = (bs.estado !== 'LIBRE' ? `<div class="vb">📋 Vendida por <strong>${esc(bs.vendidaPor || '—')}</strong>${bs.fechaVenta ? ' · ' + fmtFecha(bs.fechaVenta) : ''}${bs.uaPor ? ' · última edición: ' + esc(bs.uaPor === 'sincronización' ? 'Víctor' : bs.uaPor) + ' ' + fmtFechaHora(bs.ua) : ''}</div>` : '');
   document.getElementById('ra').innerHTML = `
 <div class="bres">
   <div class="bhdr" style="background:${bg}">
