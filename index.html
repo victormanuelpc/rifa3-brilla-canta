@@ -161,7 +161,7 @@ table.lt tr:hover td{background:#f0f4ff}
   <div style="background:#fff;border-radius:16px;padding:32px 28px;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.3);text-align:center">
     <img src="img/icono-rifa-192.png" alt="" style="width:72px;height:72px;border-radius:16px;margin-bottom:8px">
     <h1 style="font-size:20px;font-weight:700;color:var(--pri);margin-bottom:2px">Gran Rifa Brilla &amp; Canta</h1>
-    <p style="font-size:12px;color:var(--text2);margin-bottom:22px">$3.000.000 en efectivo · 19 dic 2026 · Lotería de Boyacá</p>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:22px">$3.000.000 en efectivo · 30 ene 2027 · Lotería de Boyacá</p>
     <div id="login-form">
       <p style="font-size:13px;color:var(--text2);margin-bottom:8px;text-align:left">¿Quién eres?</p>
       <div style="display:flex;gap:8px;margin-bottom:14px">
@@ -182,7 +182,7 @@ table.lt tr:hover td{background:#f0f4ff}
 <div id="app-main" style="display:none">
 <header>
   <div class="hdr">
-    <div><h1>🎤 Gran Rifa Brilla &amp; Canta</h1><p id="hdr-subtitle">$3.000.000 · 19 dic 2026 · Lotería de Boyacá</p></div>
+    <div><h1>🎤 Gran Rifa Brilla &amp; Canta</h1><p id="hdr-subtitle">$3.000.000 · 30 ene 2027 · Lotería de Boyacá</p></div>
     <div class="hdr-stats" id="hdr-stats-box">
       <div class="hs"><div class="v" id="hs-v">—</div><div class="l">Colocadas</div></div>
       <div class="hs"><div class="v" id="hs-r">—</div><div class="l">Recaudado</div></div>
@@ -741,6 +741,10 @@ async function dibujarBoleta(canvas, d) {
   const img = await cargarBase();
   canvas.width = 1280; canvas.height = 540;
   const c = canvas.getContext('2d'); c.drawImage(img, 0, 0, 1280, 540);
+  // fecha del sorteo aplazado: tapa la franja impresa del 19 de diciembre
+  c.save(); c.fillStyle = 'rgb(151,216,253)'; c.fillRect(302, 364, 944, 48); c.fillStyle = '#10379a'; c.font = '900 34px Arial, Helvetica, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
+  { const tF = 'JUEGA EL DÍA 30 DE ENERO DE 2027 CON LA LOTERÍA DE BOYACÁ'; const wF = c.measureText(tF).width; c.translate(774, 389); if (wF > 900) c.scale(900 / wF, 1); c.fillText(tF, 0, 0); }
+  c.restore();
   const rojo = '#d61622', azul = '#103496';
   c.textBaseline = 'top';
   c.fillStyle = '#fff'; c.fillRect(720, 300, 110, 50); c.fillRect(1090, 300, 110, 50);
@@ -768,7 +772,7 @@ function datosBoleta(key) { const bm = MASTER[key], bs = cache[key]; return { n1
 function mensajeBoleta(key) {
   const d = datosBoleta(key), nom = (d.nombre || '').split(' ')[0];
   return d.pagada
-    ? `¡Hola ${nom}! Aquí está tu boleta ${d.n1} y ${d.n2} de la Gran Rifa Brilla & Canta, con el sello PAGÓ. Juega el 19 de diciembre con la Lotería de Boyacá por $3.000.000 en efectivo. ¡Gracias por apoyar a nuestros niños y jóvenes cantantes!`
+    ? `¡Hola ${nom}! Aquí está tu boleta ${d.n1} y ${d.n2} de la Gran Rifa Brilla & Canta, con el sello PAGÓ. Juega el 30 de enero de 2027 con la Lotería de Boyacá por $3.000.000 en efectivo. ¡Gracias por apoyar a nuestros niños y jóvenes cantantes!`
     : `Hola ${nom}, aquí está tu boleta ${d.n1} y ${d.n2} de la Gran Rifa Brilla & Canta, apartada a tu nombre (valor $${fmt(PRECIO)}, debe $${fmt(Math.max(0, PRECIO - (cache[key].abono || 0)))}). Cuando completes el pago te envío la boleta con el sello PAGÓ. Recuerda: boleta sin cancelar no entra en sorteo.`;
 }
 async function verBoleta(key) {
