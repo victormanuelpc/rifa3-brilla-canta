@@ -577,7 +577,7 @@ function buscarPorNombre(q) {
   box.innerHTML = res.slice(0, 12).map((r, i) => `<div class="sug-item" data-idx="${i}" onclick="seleccionarSugerencia('${r.n1}')">
       <span>${r.estado === 'VENDIDA' ? '🟢' : '🟡'} ${esc(r.nombre)}</span><span class="sug-num">${r.n1}·${r.n2}</span></div>`).join('');
   // compradores con varias boletas: botón para liberarlas todas de una vez
-  const grupos = {}; res.forEach((r) => { const kn = normalizar(r.nombre); (grupos[kn] = grupos[kn] || { nombre: r.nombre, n: 0 }).n++; });
+  const grupos = {}; res.forEach((r) => { const b = cache[r.k]; if (!b || b.origen === 'plataforma' || (EST_P && EST_P[r.k])) return; const kn = normalizar(r.nombre); (grupos[kn] = grupos[kn] || { nombre: r.nombre, n: 0 }).n++; }); // las de la plataforma las maneja Víctor desde su panel
   window._gruposLiberar = Object.keys(grupos).filter((kn) => grupos[kn].n > 1).map((kn) => ({ kn, nombre: grupos[kn].nombre }));
   box.innerHTML += window._gruposLiberar.map((g, i) => `<div class="sug-item" style="color:#c62828;font-weight:700" onclick="liberarComprador(${i})">🗑️ Liberar todas las boletas de ${esc(g.nombre)}</div>`).join('');
   box.style.display = 'block'; sugerenciasData = res; sugerenciaActiva = -1;
