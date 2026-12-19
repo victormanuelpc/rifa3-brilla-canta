@@ -690,10 +690,19 @@ function renderRes(nb, key) {
     <div class="brow" style="flex-wrap:wrap">
       ${enPlataforma ? '' : `<button class="btn btn-o" onclick="guardar('${key}')">💾 Guardar</button>`}
       ${bs.estado !== 'LIBRE' ? `<button class="btn btn-ok" onclick="verBoleta('${key}')">🎟️ Boleta ${bs.estado === 'VENDIDA' ? '(PAGÓ)' : '(DEBE)'}</button>` : ''}
+      ${(!enPlataforma && bs.estado !== 'LIBRE') ? `<button class="btn" style="background:#c62828;color:#fff" onclick="liberarUna('${key}')">🗑️ Liberar boleta (deshacer venta)</button>` : ''}
       <button class="btn btn-s" onclick="limpiar()">← Volver</button>
     </div>
   </div>
 </div>`;
+}
+// deshacer una venta: la boleta vuelve a quedar disponible
+async function liberarUna(key) {
+  const b = cache[key]; if (!b || b.estado === 'LIBRE') return;
+  if (b.origen === 'plataforma' || (EST_P && EST_P[key])) { toast('Esta boleta se vendió por la plataforma: se anula desde el panel de Víctor', 'err2'); return; }
+  const ab = +b.abono || 0;
+  if (!confirm('¿Liberar la boleta ' + MASTER[key].n1 + '·' + MASTER[key].n2 + ' de ' + (b.nombre || 'sin nombre') + '?' + (ab ? '\n\n⚠️ Tiene abonos por $' + fmt(ab) + ' que también se borran (devuelva ese dinero si aplica).' : '') + '\n\nQueda disponible para otra persona y no se puede deshacer.')) return;
+  try { await db.ref().update({ ['rifa3/b/' + key]: null, ['rifa3pub/' + key]: null }); finEdicion(); toast('✅ Boleta liberada: quedó disponible', 'ok2'); limpiar(); } catch (e) { toast('❌ No se pudo liberar: ' + (e.message || e), 'err2'); }
 }
 function pintarPago() {
   const a = parseInt(document.getElementById('fa').value) || 0;
