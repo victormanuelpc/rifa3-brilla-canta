@@ -576,7 +576,23 @@ function buscarPorNombre(q) {
   if (!res.length) { box.innerHTML = `<div class="sug-item" style="color:var(--text2)">Sin resultados para "${esc(q)}"</div>`; box.style.display = 'block'; return; }
   box.innerHTML = res.slice(0, 12).map((r, i) => `<div class="sug-item" data-idx="${i}" onclick="seleccionarSugerencia('${r.n1}')">
       <span>${r.estado === 'VENDIDA' ? '🟢' : '🟡'} ${esc(r.nombre)}</span><span class="sug-num">${r.n1}·${r.n2}</span></div>`).join('');
+  // compradores con varias boletas: botón para liberarlas todas de una vez
+  const grupos = {}; res.forEach((r) => { const kn = normalizar(r.nombre); (grupos[kn] = grupos[kn] || { nombre: r.nombre, n: 0 }).n++; });
+  window._gruposLiberar = Object.keys(grupos).filter((kn) => grupos[kn].n > 1).map((kn) => ({ kn, nombre: grupos[kn].nombre }));
+  box.innerHTML += window._gruposLiberar.map((g, i) => `<div class="sug-item" style="color:#c62828;font-weight:700" onclick="liberarComprador(${i})">🗑️ Liberar todas las boletas de ${esc(g.nombre)}</div>`).join('');
   box.style.display = 'block'; sugerenciasData = res; sugerenciaActiva = -1;
+}
+// libera de una vez todas las boletas de un comprador (las de la plataforma no se tocan aquí)
+async function liberarComprador(i) {
+  const g = (window._gruposLiberar || [])[i]; if (!g) return;
+  document.getElementById('sugerencias').style.display = 'none';
+  const ks = Object.keys(cache).filter((k) => { const b = cache[k]; return b && b.estado !== 'LIBRE' && b.nombre && normalizar(b.nombre) === g.kn && b.origen !== 'plataforma' && !(EST_P && EST_P[k]); }).sort();
+  if (!ks.length) { toast('No hay boletas para liberar de ese comprador', 'err2'); return; }
+  const abonos = ks.reduce((t, k) => t + (+cache[k].abono || 0), 0);
+  const lista = ks.map((k) => MASTER[k].n1 + '·' + MASTER[k].n2 + (cache[k].estado === 'VENDIDA' ? ' (PAGADA)' : '')).join(', ');
+  if (!confirm('¿Liberar las ' + ks.length + ' boletas de ' + g.nombre + '?\n\n' + lista + (abonos ? '\n\n⚠️ Tienen abonos por $' + fmt(abonos) + ' que también se borran.' : '') + '\n\nQuedan disponibles y no se puede deshacer.')) return;
+  const up = {}; ks.forEach((k) => { up['rifa3/b/' + k] = null; up['rifa3pub/' + k] = null; });
+  try { await db.ref().update(up); toast('✅ ' + ks.length + ' boletas liberadas', 'ok2'); } catch (e) { toast('❌ No se pudo guardar: ' + (e.message || e), 'err2'); }
 }
 function navSugerencias(e) {
   const items = document.querySelectorAll('.sug-item[data-idx]'); if (!items.length) return;
